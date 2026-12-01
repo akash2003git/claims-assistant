@@ -1,0 +1,29 @@
+# Secrets & environment files (never commit real .env files)
+.env
+.env.*
+!.env.example
+
+# Python & uv virtual environments
+.venv/
+.venv-*/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Tooling & test caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Local scratch databases & runtime artifacts
+*.db
+*.sqlite3
+
+# OS files
+.DS_Store
+Thumbs.db
