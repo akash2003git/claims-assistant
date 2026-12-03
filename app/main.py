@@ -6,6 +6,7 @@ from fastapi import Depends, FastAPI
 
 from app.core.errors import register_exception_handlers
 from app.infra.db import get_conn, pool
+from app.traces.router import traces_router
 
 
 @asynccontextmanager
@@ -25,3 +26,6 @@ register_exception_handlers(app)
 def health(conn: Annotated[psycopg.Connection, Depends(get_conn)]) -> dict[str, str]:
     conn.execute("SELECT 1").fetchone()
     return {"status": "ok", "db": "up"}
+
+
+app.include_router(traces_router)

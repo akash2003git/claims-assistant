@@ -1,5 +1,6 @@
 import os
 import pathlib
+from typing import LiteralString, cast
 
 import psycopg
 from dotenv import load_dotenv
@@ -15,7 +16,8 @@ def main() -> None:
         print(conn.execute("SELECT version()").fetchone())
 
         # Apply schema
-        conn.execute(SCHEMA_PATH.read_text(encoding="utf-8"))
+        schema_sql = cast(LiteralString, SCHEMA_PATH.read_text(encoding="utf-8"))
+        conn.execute(schema_sql)
         conn.commit()
         print("Schema applied!")
 
