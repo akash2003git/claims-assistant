@@ -1,8 +1,27 @@
-from fastapi import FastAPI
+from contextlib import asynccontextmanager
+from typing import Annotated
 
-app = FastAPI()
+import psycopg
+from fastapi import Depends, FastAPI
+
+from app.core.errors import register_exception_handlers
+from app.infra.db import get_conn, pool
 
 
-@app.get("/")
-async def root():
-    return {"message": "Hello World"}
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    pool.open()
+    try:
+        yield
+    finally:
+        pool.close()
+
+
+app = FastAPI(title="Claims Assistant", lifespan=lifespan)
+register_exception_handlers(app)
+
+
+@app.get("/health")
+def health(conn: Annotated[psycopg.Connection, Depends(get_conn)]) -> dict[str, str]:
+    conn.execute("SELECT 1").fetchone()
+    return {"status": "ok", "db": "up"}
