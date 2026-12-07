@@ -16,7 +16,7 @@ class DocumentType(StrEnum):
 
 class DocumentStatus(StrEnum):
     ACTIVE = "ACTIVE"
-    ARCHIVE = "ARCHIVED"
+    ARCHIVED = "ARCHIVED"
 
 
 @dataclass

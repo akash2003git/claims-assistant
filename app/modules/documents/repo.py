@@ -4,6 +4,7 @@ import psycopg
 from psycopg.rows import class_row
 from psycopg.types.json import Jsonb
 
+from app.core.errors import ConflictError
 from app.modules.documents.models import Document, DocumentStatus, DocumentType
 
 
@@ -17,7 +18,7 @@ def insert_document(
     metadata: dict[str, Any] | None = None,
 ) -> Document:
     query = """
-        INSERT INTO DOCUMENTS (
+        INSERT INTO documents (
             tenant_id, title, content,
             status, document_type, metadata
         )
@@ -40,7 +41,10 @@ def insert_document(
     }
 
     with conn.cursor(row_factory=class_row(Document)) as cur:
-        cur.execute(query, params)
+        try:
+            cur.execute(query, params)
+        except psycopg.errors.UniqueViolation as exc:
+            raise ConflictError(f"Document with title '{title}' already exists") from exc
         row = cur.fetchone()
         assert row is not None
         return row

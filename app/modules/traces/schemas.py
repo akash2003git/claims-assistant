@@ -1,12 +1,12 @@
-from typing import Any
+from typing import Annotated, Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from app.modules.traces.models import TraceStatus
 
 
 class InsertTrace(BaseModel):
-    operation: str
+    operation: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
     status: TraceStatus
     latency_ms: int = Field(ge=0)
     error_message: str | None = None

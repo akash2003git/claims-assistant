@@ -3,6 +3,7 @@ from typing import Annotated
 import psycopg
 from fastapi import APIRouter, Depends, Query, status
 
+from app.core.tenancy import TenantId
 from app.infra.db import get_conn
 from app.modules.traces.models import Trace
 from app.modules.traces.repo import insert_trace, list_traces
@@ -13,13 +14,13 @@ DbConn = Annotated[psycopg.Connection, Depends(get_conn)]
 
 
 @router.post(
-    "/{tenant_id}",
+    "",
     response_model=Trace,
     status_code=status.HTTP_201_CREATED,
 )
 def create_trace(
-    tenant_id: str,
     trace: InsertTrace,
+    tenant_id: TenantId,
     conn: DbConn,
 ) -> Trace:
     with conn.transaction():
@@ -34,11 +35,11 @@ def create_trace(
         )
 
 
-@router.get("/{tenant_id}", status_code=status.HTTP_200_OK)
+@router.get("", status_code=status.HTTP_200_OK)
 def get_traces(
-    tenant_id: str,
+    tenant_id: TenantId,
     conn: DbConn,
-    limit: int = Query(default=100, ge=1, le=500),
+    limit: Annotated[int, Query(ge=1, le=500)] = 100,
 ) -> list[Trace]:
     return list_traces(conn=conn, tenant_id=tenant_id, limit=limit)
 

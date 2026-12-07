@@ -1,0 +1,83 @@
+import time
+from collections.abc import Callable
+from typing import TypeVar
+
+import psycopg
+
+from app.modules.documents import repo
+from app.modules.documents.models import Document
+from app.modules.documents.schemas import InsertDocument
+from app.modules.traces.models import TraceStatus
+from app.modules.traces.repo import insert_trace
+
+T = TypeVar("T")
+
+
+def _run_traced(
+    conn: psycopg.Connection,
+    tenant_id: str,
+    operation: str,
+    fn: Callable[[], T],
+) -> T:
+    """Execute a document operation in its own transaction and always log a trace."""
+    start = time.perf_counter()
+    trace_status = TraceStatus.OK
+    error_message: str | None = None
+    try:
+        with conn.transaction():
+            return fn()
+    except Exception as exc:
+        trace_status = TraceStatus.ERROR
+        error_message = str(exc)
+        raise
+    finally:
+        latency_ms = int((time.perf_counter() - start) * 1000)
+        with conn.transaction():
+            insert_trace(
+                conn=conn,
+                tenant_id=tenant_id,
+                operation=operation,
+                status=trace_status,
+                latency_ms=latency_ms,
+                error_message=error_message,
+            )
+
+
+def create_document(
+    conn: psycopg.Connection,
+    tenant_id: str,
+    payload: InsertDocument,
+) -> Document:
+    return _run_traced(
+        conn=conn,
+        tenant_id=tenant_id,
+        operation="documents.create",
+        fn=lambda: repo.insert_document(
+            conn=conn,
+            tenant_id=tenant_id,
+            title=payload.title,
+            content=payload.content,
+            status=payload.status,
+            document_type=payload.document_type,
+            metadata=payload.metadata,
+        ),
+    )
+
+
+def list_documents(
+    conn: psycopg.Connection,
+    tenant_id: str,
+    limit: int = 10,
+    offset: int = 0,
+) -> list[Document]:
+    return _run_traced(
+        conn=conn,
+        tenant_id=tenant_id,
+        operation="documents.list",
+        fn=lambda: repo.list_documents(
+            conn=conn,
+            tenant_id=tenant_id,
+            limit=limit,
+            offset=offset,
+        ),
+    )
