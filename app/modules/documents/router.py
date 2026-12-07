@@ -7,7 +7,11 @@ from fastapi import APIRouter, Depends, Query, status
 from app.core.tenancy import TenantId
 from app.infra.db import get_conn
 from app.modules.documents import service
-from app.modules.documents.schemas import DocumentResponse, InsertDocument
+from app.modules.documents.schemas import (
+    DocumentResponse,
+    InsertDocument,
+    UpdateDocument,
+)
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 DbConn = Annotated[psycopg.Connection, Depends(get_conn)]
@@ -36,10 +40,34 @@ def get_documents(
     return [DocumentResponse.model_validate(doc) for doc in docs]
 
 
-@router.get("/{id}", response_model=DocumentResponse, status_code=status.HTTP_200_OK)
-def get_document_by_id(conn: DbConn, tenant_id: TenantId, id: UUID) -> DocumentResponse:
-    doc = service.get_document(conn=conn, tenant_id=tenant_id, id=id)
+@router.get(
+    "/{doc_id}", response_model=DocumentResponse, status_code=status.HTTP_200_OK
+)
+def get_document_by_id(
+    doc_id: UUID, tenant_id: TenantId, conn: DbConn
+) -> DocumentResponse:
+    doc = service.get_document(conn=conn, tenant_id=tenant_id, doc_id=doc_id)
     return DocumentResponse.model_validate(doc)
+
+
+@router.patch(
+    "/{doc_id}", response_model=DocumentResponse, status_code=status.HTTP_200_OK
+)
+def update_document(
+    doc_id: UUID,
+    document: UpdateDocument,
+    tenant_id: TenantId,
+    conn: DbConn,
+) -> DocumentResponse:
+    doc = service.update_document(
+        conn=conn, tenant_id=tenant_id, doc_id=doc_id, payload=document
+    )
+    return DocumentResponse.model_validate(doc)
+
+
+@router.delete("/{doc_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_document(doc_id: UUID, tenant_id: TenantId, conn: DbConn) -> None:
+    service.delete_document(conn=conn, tenant_id=tenant_id, doc_id=doc_id)
 
 
 documents_router = router

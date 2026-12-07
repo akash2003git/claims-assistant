@@ -8,7 +8,7 @@ import psycopg
 from app.core.errors import NotFoundError
 from app.modules.documents import repo
 from app.modules.documents.models import Document
-from app.modules.documents.schemas import InsertDocument
+from app.modules.documents.schemas import InsertDocument, UpdateDocument
 from app.modules.traces.models import TraceStatus
 from app.modules.traces.repo import insert_trace
 
@@ -85,11 +85,11 @@ def list_documents(
     )
 
 
-def get_document(conn: psycopg.Connection, tenant_id: str, id: UUID) -> Document:
+def get_document(conn: psycopg.Connection, tenant_id: str, doc_id: UUID) -> Document:
     def _fetch() -> Document:
-        doc = repo.get_document(conn=conn, tenant_id=tenant_id, id=id)
+        doc = repo.get_document(conn=conn, tenant_id=tenant_id, doc_id=doc_id)
         if doc is None:
-            raise NotFoundError(f"Document '{id}' not found")
+            raise NotFoundError(f"Document '{doc_id}' not found")
         return doc
 
     return _run_traced(
@@ -97,4 +97,42 @@ def get_document(conn: psycopg.Connection, tenant_id: str, id: UUID) -> Document
         tenant_id=tenant_id,
         operation="documents.get",
         fn=_fetch,
+    )
+
+
+def update_document(
+    conn: psycopg.Connection, tenant_id: str, doc_id: UUID, payload: UpdateDocument
+) -> Document:
+    updates = payload.model_dump(exclude_unset=True)
+
+    def _update() -> Document:
+        if not updates:
+            doc = repo.get_document(conn=conn, doc_id=doc_id, tenant_id=tenant_id)
+        else:
+            doc = repo.update_document(
+                conn=conn, doc_id=doc_id, tenant_id=tenant_id, updates=updates
+            )
+        if doc is None:
+            raise NotFoundError(f"Document '{doc_id}' not found")
+        return doc
+
+    return _run_traced(
+        conn=conn,
+        tenant_id=tenant_id,
+        operation="documents.update",
+        fn=_update,
+    )
+
+
+def delete_document(conn: psycopg.Connection, tenant_id: str, doc_id: UUID) -> None:
+    def _delete() -> None:
+        deleted = repo.delete_document(conn=conn, doc_id=doc_id, tenant_id=tenant_id)
+        if not deleted:
+            raise NotFoundError(f"Document '{doc_id}' not found")
+
+    _run_traced(
+        conn=conn,
+        tenant_id=tenant_id,
+        operation="documents.delete",
+        fn=_delete,
     )
