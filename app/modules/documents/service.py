@@ -1,9 +1,11 @@
 import time
 from collections.abc import Callable
 from typing import TypeVar
+from uuid import UUID
 
 import psycopg
 
+from app.core.errors import NotFoundError
 from app.modules.documents import repo
 from app.modules.documents.models import Document
 from app.modules.documents.schemas import InsertDocument
@@ -80,4 +82,19 @@ def list_documents(
             limit=limit,
             offset=offset,
         ),
+    )
+
+
+def get_document(conn: psycopg.Connection, tenant_id: str, id: UUID) -> Document:
+    def _fetch() -> Document:
+        doc = repo.get_document(conn=conn, tenant_id=tenant_id, id=id)
+        if doc is None:
+            raise NotFoundError(f"Document '{id}' not found")
+        return doc
+
+    return _run_traced(
+        conn=conn,
+        tenant_id=tenant_id,
+        operation="documents.get",
+        fn=_fetch,
     )

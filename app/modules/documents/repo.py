@@ -1,4 +1,5 @@
 from typing import Any
+from uuid import UUID
 
 import psycopg
 from psycopg.rows import class_row
@@ -44,7 +45,9 @@ def insert_document(
         try:
             cur.execute(query, params)
         except psycopg.errors.UniqueViolation as exc:
-            raise ConflictError(f"Document with title '{title}' already exists") from exc
+            raise ConflictError(
+                f"Document with title '{title}' already exists"
+            ) from exc
         row = cur.fetchone()
         assert row is not None
         return row
@@ -66,3 +69,17 @@ def list_documents(
     with conn.cursor(row_factory=class_row(Document)) as cur:
         cur.execute(query, {"tenant_id": tenant_id, "limit": limit, "offset": offset})
         return cur.fetchall()
+
+
+def get_document(conn: psycopg.Connection, id: UUID, tenant_id: str) -> Document | None:
+    query = """
+        SELECT
+            id, tenant_id, title, content,
+            status, document_type, metadata,
+            is_deleted, created_at, updated_at
+        FROM documents
+        WHERE tenant_id = %(tenant_id)s AND id = %(id)s AND is_deleted = FALSE
+    """
+    with conn.cursor(row_factory=class_row(Document)) as cur:
+        cur.execute(query, {"tenant_id": tenant_id, "id": id})
+        return cur.fetchone()

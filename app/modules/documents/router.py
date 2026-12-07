@@ -1,4 +1,5 @@
 from typing import Annotated
+from uuid import UUID
 
 import psycopg
 from fastapi import APIRouter, Depends, Query, status
@@ -33,6 +34,12 @@ def get_documents(
         conn=conn, tenant_id=tenant_id, limit=limit, offset=offset
     )
     return [DocumentResponse.model_validate(doc) for doc in docs]
+
+
+@router.get("/{id}", response_model=DocumentResponse, status_code=status.HTTP_200_OK)
+def get_document_by_id(conn: DbConn, tenant_id: TenantId, id: UUID) -> DocumentResponse:
+    doc = service.get_document(conn=conn, tenant_id=tenant_id, id=id)
+    return DocumentResponse.model_validate(doc)
 
 
 documents_router = router
