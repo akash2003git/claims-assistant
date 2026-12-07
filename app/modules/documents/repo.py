@@ -44,3 +44,21 @@ def insert_document(
         row = cur.fetchone()
         assert row is not None
         return row
+
+
+def list_documents(
+    conn: psycopg.Connection, tenant_id: str, limit: int = 10, offset: int = 0
+) -> list[Document]:
+    query = """
+        SELECT
+            id, tenant_id, title, content,
+            status, document_type, metadata,
+            is_deleted, created_at, updated_at
+        FROM documents
+        WHERE tenant_id = %(tenant_id)s AND is_deleted = FALSE
+        ORDER BY created_at DESC
+        LIMIT %(limit)s OFFSET %(offset)s;
+    """
+    with conn.cursor(row_factory=class_row(Document)) as cur:
+        cur.execute(query, {"tenant_id": tenant_id, "limit": limit, "offset": offset})
+        return cur.fetchall()
