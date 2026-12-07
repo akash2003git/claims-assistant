@@ -2,7 +2,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from app.traces.models import TraceStatus
+from app.modules.traces.models import TraceStatus
 
 
 class InsertTrace(BaseModel):

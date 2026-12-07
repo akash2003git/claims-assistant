@@ -4,9 +4,9 @@ import psycopg
 from fastapi import APIRouter, Depends, Query, status
 
 from app.infra.db import get_conn
-from app.traces.models import Trace
-from app.traces.repo import insert_trace, list_traces
-from app.traces.schemas import InsertTrace
+from app.modules.traces.models import Trace
+from app.modules.traces.repo import insert_trace, list_traces
+from app.modules.traces.schemas import InsertTrace
 
 router = APIRouter(prefix="/traces", tags=["traces"])
 DbConn = Annotated[psycopg.Connection, Depends(get_conn)]

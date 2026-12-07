@@ -4,7 +4,7 @@ import psycopg
 from psycopg.rows import class_row
 from psycopg.types.json import Jsonb
 
-from app.traces.models import Trace, TraceStatus
+from app.modules.traces.models import Trace, TraceStatus
 
 
 def insert_trace(
