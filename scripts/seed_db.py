@@ -11,10 +11,10 @@ ROOT_DIR = pathlib.Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from app.modules.documents.models import DocumentStatus, DocumentType  # noqa: E402
-from app.modules.documents.repo import insert_document  # noqa: E402
-from app.modules.traces.models import TraceStatus  # noqa: E402
-from app.modules.traces.repo import insert_trace  # noqa: E402
+from app.modules.documents.models import DocumentStatus, DocumentType
+from app.modules.documents.repo import insert_document
+from app.modules.traces.models import TraceStatus
+from app.modules.traces.repo import insert_trace
 
 load_dotenv(ROOT_DIR / ".env")
 
@@ -180,30 +180,29 @@ def main() -> None:
     if not database_url:
         raise RuntimeError("DATABASE_URL environment variable is required")
 
-    with psycopg.connect(database_url) as conn:
-        with conn.transaction():
-            conn.execute("TRUNCATE TABLE documents, traces;")
+    with psycopg.connect(database_url) as conn, conn.transaction():
+        conn.execute("TRUNCATE TABLE documents, traces;")
 
-            for doc in SAMPLE_DOCUMENTS:
-                insert_document(conn=conn, **doc)
+        for doc in SAMPLE_DOCUMENTS:
+            insert_document(conn=conn, **doc)
 
-            # Seed one soft-deleted doc to verify active-only queries filter it out
-            deleted_doc = insert_document(
-                conn=conn,
-                tenant_id="star_health",
-                title="Draft Duplicate Upload (Soft Deleted)",
-                document_type=DocumentType.CLAIM_FORM,
-                status=DocumentStatus.ACTIVE,
-                content="Temporary test upload marked as soft-deleted.",
-                metadata={"source": "seed"},
-            )
-            conn.execute(
-                "UPDATE documents SET is_deleted = TRUE WHERE id = %(id)s;",
-                {"id": deleted_doc.id},
-            )
+        # Seed one soft-deleted doc to verify active-only queries filter it out
+        deleted_doc = insert_document(
+            conn=conn,
+            tenant_id="star_health",
+            title="Draft Duplicate Upload (Soft Deleted)",
+            document_type=DocumentType.CLAIM_FORM,
+            status=DocumentStatus.ACTIVE,
+            content="Temporary test upload marked as soft-deleted.",
+            metadata={"source": "seed"},
+        )
+        conn.execute(
+            "UPDATE documents SET is_deleted = TRUE WHERE id = %(id)s;",
+            {"id": deleted_doc.id},
+        )
 
-            for trace in SAMPLE_TRACES:
-                insert_trace(conn=conn, **trace)
+        for trace in SAMPLE_TRACES:
+            insert_trace(conn=conn, **trace)
 
     print(
         f"Seeded {len(SAMPLE_DOCUMENTS) + 1} documents (1 soft-deleted) "
