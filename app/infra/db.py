@@ -9,6 +9,7 @@ from app.core.config import settings
 pool = ConnectionPool(
     conninfo=settings.database_url,
     open=False,
+    check=ConnectionPool.check_connection,
     kwargs={"row_factory": dict_row},
 )
 
