@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: claims
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # Wait until Postgres accepts connections before starting api (prevents Connection refused race)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d claims"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      # Fallback default uses Compose DNS (`db`) so clean clone + `docker compose up` needs no .env
+      DATABASE_URL: ${DATABASE_URL:-postgresql://app:app@db:5432/claims}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata: {}
+

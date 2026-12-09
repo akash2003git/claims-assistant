@@ -1,0 +1,49 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    # Job-level env reaches steps on the VM; localhost works because postgres maps 5432 to host
+    env:
+      DATABASE_URL: postgresql://app:app@localhost:5432/claims
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: claims
+        ports:
+          - "5432:5432"
+        # Healthcheck pauses job steps until Postgres accepts connections
+        options: >-
+          --health-cmd="pg_isready -U app -d claims"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+
+      # Install runtime + dev dependencies (pytest, httpx) from committed lockfile
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Initialize DB schema
+        run: uv run python scripts/init_db.py
+
+      - name: Run test suite
+        run: uv run python -m pytest -v
+
+      # Validate Compose syntax and ensure Dockerfile builds cleanly
+      - name: Validate Docker config and build
+        run: docker compose config --quiet && docker build -t claims-assistant:ci .

@@ -1,0 +1,10 @@
+# Exclude VCS, local venvs, caches, secrets, and tests from build context
+.git
+.venv
+.pytest_cache
+**/__pycache__
+**/*.pyc
+.env
+.env.*
+!.env.example
+tests
